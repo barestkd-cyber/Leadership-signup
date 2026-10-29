@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>BaresTKD · Check In</title>
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
@@ -76,9 +76,13 @@
   .find input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);
     border-radius:12px;padding:15px 16px;font-size:1.15rem;font-family:inherit;outline:none;}
   .find input:focus{border-color:var(--gold);}
-  .results{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-height:128px;overflow-y:auto;}
+  /* The names stack BESIDE the box, not under it. Under it, the tablet's
+     keyboard covered every name (owner, 2026-10-29). fitSearch() stops the
+     list at the top of the keyboard. */
+  .findrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}
+  .results{display:flex;flex-direction:column;gap:8px;max-height:128px;overflow-y:auto;}
   .pick{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;
-    padding:12px 16px;font-size:1.05rem;font-weight:600;cursor:pointer;}
+    padding:12px 16px;font-size:1.05rem;font-weight:600;cursor:pointer;text-align:left;flex-shrink:0;}
   .pick:active{transform:translateY(1px);}
   .findlabel{font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
     font-size:.78rem;color:var(--muted);margin-bottom:8px;}
@@ -140,9 +144,13 @@
   <div class="sub">Type your name above, or hold your code up to the camera.</div>
 
   <div class="find">
-    <div class="findlabel">Can't scan? Find your name</div>
-    <input id="search" type="text" placeholder="Type a name…" autocomplete="off" oninput="renderSearch()">
-    <div class="results" id="results"></div>
+    <div class="findrow">
+      <div>
+        <div class="findlabel">Can't scan? Find your name</div>
+        <input id="search" type="text" placeholder="Type a name…" autocomplete="off" oninput="renderSearch()">
+      </div>
+      <div class="results" id="results"></div>
+    </div>
   </div>
   <div class="cam">
     <video id="video" playsinline muted></video>
@@ -355,6 +363,19 @@ function pickName(id){
   document.getElementById('search').value=''; document.getElementById('results').innerHTML='';
   resolve(ROSTER.find(s=>s.id===id), null);
 }
+// While typing, the search rides to the top of the screen and the names fill
+// the room above the keyboard, scrolling if there are more.
+function fitSearch(){
+  const res=document.getElementById('results'), box=document.getElementById('search');
+  if(!res||!box) return;
+  if(document.activeElement===box) document.querySelector('.find').scrollIntoView({block:'start'});
+  const vv=window.visualViewport;
+  const bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+  res.style.maxHeight=Math.max(120, Math.floor(bottom-res.getBoundingClientRect().top-12))+'px';
+}
+document.getElementById('search').addEventListener('focus', ()=>{ fitSearch(); setTimeout(fitSearch, 350); });
+if(window.visualViewport) window.visualViewport.addEventListener('resize', fitSearch);
+window.addEventListener('resize', fitSearch);
 
 // ---- camera scan loop ----
 const video=document.getElementById('video');
